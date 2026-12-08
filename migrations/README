@@ -1,0 +1,14 @@
+# Миграции «Ширмы»
+
+Файлы создаются и применяются через Flask-Migrate:
+
+```sh
+uv run flask --app shirma db upgrade
+```
+
+Для новой миграции после правки моделей:
+
+```sh
+uv run flask --app shirma db migrate -m "краткое описание"
+uv run flask --app shirma db upgrade
+```

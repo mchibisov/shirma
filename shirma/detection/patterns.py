@@ -179,10 +179,17 @@ _FINDERS: tuple[Callable[[str], list[Span]], ...] = (
     find_accounts,
 )
 
+# При совпадении отрезков побеждает более специфичный тип: телефон и СНИЛС
+# из 11 цифр неразличимы по форме, но верная контрольная сумма делает это СНИЛС.
+_OVERLAP_PRIORITY = {"snils": 0}
+
 
 def resolve_overlaps(spans: Iterable[Span]) -> list[Span]:
-    """Оставить непересекающиеся находки: сначала ранние, затем длинные."""
-    ordered = sorted(spans, key=lambda span: (span.start, -span.end))
+    """Оставить непересекающиеся находки: сначала ранние, затем длинные, затем специфичные."""
+    ordered = sorted(
+        spans,
+        key=lambda span: (span.start, -span.end, _OVERLAP_PRIORITY.get(span.type, 1)),
+    )
     result: list[Span] = []
     last_end = -1
     for span in ordered:

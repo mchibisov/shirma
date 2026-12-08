@@ -132,6 +132,32 @@ def test_snils_not_found(text: str) -> None:
 @pytest.mark.parametrize(
     "text,value",
     [
+        ("СНИЛС 80012345627", "80012345627"),
+        ("СНИЛС 70012345618", "70012345618"),
+    ],
+)
+def test_snils_wins_over_phone_on_same_digits(text: str, value: str) -> None:
+    assert types_of(text) == ["snils"]
+    assert find_patterns(text)[0].value == value
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "89991234567",
+        "+79991234567",
+        "+7 (999) 123-45-67",
+        "8 (999) 123-45-67",
+        "7-999-123-45-67",
+    ],
+)
+def test_phones_stay_phones_in_find_patterns(text: str) -> None:
+    assert types_of(text) == ["phone"]
+
+
+@pytest.mark.parametrize(
+    "text,value",
+    [
         ("ИНН 5001007329", "5001007329"),
         ("ИНН 770123456703", "770123456703"),
     ],

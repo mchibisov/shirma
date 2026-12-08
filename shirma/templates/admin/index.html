@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Админка · Ширма{% endblock %}
+{% block body_class %}plain{% endblock %}
+
+{% block body %}
+<main>
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2v14l-6 2zM9 4l6 2v14l-6-2zM15 6l6-2v14l-6 2z"/></svg>
+    Ширма
+  </div>
+  <h1>Админка</h1>
+  <p class="lead">Правила, словарь, пользователи, токены и статистика появятся на следующем шаге.</p>
+  <p><a href="{{ url_for('web.index') }}">На главную</a></p>
+</main>
+{% endblock %}

@@ -1,0 +1,24 @@
+# Секреты: в образ не попадают ни .env, ни его варианты (.env.example тоже не нужен).
+.env*
+
+# Служебное и тяжёлое.
+.git
+.venv
+.pytest_cache
+.ruff_cache
+.vscode
+.DS_Store
+**/__pycache__
+**/*.py[cod]
+
+# Тесты, документация и заметки по задачам не нужны приложению.
+tests
+docs
+.github
+accuracy
+CONTEXT.md
+AGENTS.md
+SPEC.md
+opencode.jsonc
+
+# certs/ намеренно не исключена: корневой сертификат НУЦ нужен GigaChat.
