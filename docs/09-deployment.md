@@ -55,6 +55,7 @@
 | `GIGACHAT_SCOPE` | область доступа GigaChat | значение из личного кабинета |
 | `GIGACHAT_BASE_URL` | адрес API GigaChat | `https://api.giga.chat` |
 | `GIGACHAT_MODEL` | модель GigaChat | сейчас рабочая модель `GigaChat-2` |
+| `SESSION_COOKIE_SECURE` | флаг `Secure` у cookie сессии, по умолчанию выключен | на сервере с HTTPS задайте `true` (раздел 4) |
 
 `GIGACHAT_CA_BUNDLE_FILE` уже задан в образе, менять его не нужно.
 
@@ -82,7 +83,7 @@ python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().
 Пароли и тексты передаются по сети, поэтому доступ пользователей идёт только по HTTPS. Приложение слушает `127.0.0.1:8000`, то есть только локально на сервере. Наружу его выставляет прокси организации (nginx, Caddy, Traefik или уже существующий прокси).
 
 - Прокси принимает HTTPS и передаёт запросы на `http://127.0.0.1:8000`.
-- Cookie приложения ставятся с `Secure`, поэтому работают только через HTTPS.
+- Задайте в `.env` строку `SESSION_COOKIE_SECURE=true` (подходят также `1`, `yes`, `on`) и выполните `docker compose up -d`. Тогда cookie сессии ставится с `Secure` и передаётся только по HTTPS. Без этой переменной флага нет.
 - Не открывайте порт 8000 и порт PostgreSQL наружу сервера. PostgreSQL в `compose.yaml` вообще не публикуется.
 
 ## 5. Первый админ

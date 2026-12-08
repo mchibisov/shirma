@@ -7,6 +7,7 @@ from io import BytesIO
 from types import SimpleNamespace
 
 import pytest
+from cryptography.fernet import Fernet
 from sqlalchemy import func, select
 
 from shirma.documents import extract
@@ -15,6 +16,9 @@ from shirma.models import Document, TypeRule, db
 PHONE = "+7 (999) 123-45-67"
 PERSON = "Петров Иван"
 TEXT = f"😀 Клиент {PERSON}\nтелефон {PHONE} <script>alert(1)</script>"
+UNREADABLE_RECORD = (
+    "Не удалось прочитать запись: таблица замен повреждена или изменён ключ шифрования."
+)
 
 
 class StubClient:
@@ -179,7 +183,7 @@ def test_model_failure_is_announced(client, user, model) -> None:
     assert "ФИО, адреса и организации не искались." in page
     assert "Получить без поиска ФИО" in page
     assert "Повторить поиск" in page
-    assert Fields(page).values["model_status"] == "failed"
+    assert Fields(page).values["model_proof"] == ""
 
 
 def test_model_failure_with_model_block_offers_only_retry(client, user, model) -> None:
@@ -297,3 +301,69 @@ def test_templates_and_scripts_avoid_unsafe_html(app) -> None:
     for name in app.jinja_env.list_templates():
         template = app.jinja_env.loader.get_source(app.jinja_env, name)[0]
         assert not re.search(r"\|\s*safe\b", template), name
+
+
+@pytest.mark.parametrize("forged", [{"model_status": "ok"}, {"model_proof": "ok"}])
+def test_forged_model_status_does_not_bypass_block(client, user, model, forged) -> None:
+    model.fail = True
+    set_rule("person", "block")
+
+    response = client.post("/anonymize", data={"text": TEXT, "spans": "[]", **forged})
+
+    assert response.status_code == 503
+    assert "copy-source" not in response.text
+    assert document_count() == 0
+
+
+def test_model_proof_does_not_fit_another_text(client, user, model) -> None:
+    page = review(client).text
+    set_rule("person", "block")
+
+    response = confirm(client, page, text="Другой клиент Сидоров", spans="[]")
+
+    assert response.status_code == 503
+    assert document_count() == 0
+
+
+def test_model_proof_does_not_fit_another_user(client, user, model, make_user, login) -> None:
+    page = review(client).text
+    client.post("/logout")
+    login(make_user(login="petr"))
+    set_rule("person", "block")
+
+    response = confirm(client, page, spans="[]")
+
+    assert response.status_code == 503
+    assert document_count() == 0
+
+
+def test_successful_search_passes_model_block(client, user, model) -> None:
+    # Модель ответила, ФИО в этом тексте нет: запрет не мешает получить результат.
+    set_rule("person", "block")
+    page = review(client, f"Первая строка\x00\nтелефон {PHONE}").text
+
+    response = confirm(client, page)
+
+    assert response.status_code == 200
+    assert db.session.scalar(select(Document.model_status)) == "ok"
+
+
+@pytest.mark.parametrize("damage", ["key", "table"])
+def test_unreadable_record_is_explained(app, client, user, model, damage) -> None:
+    confirm(client, review(client).text)
+    document = db.session.scalar(select(Document))
+    assert UNREADABLE_RECORD not in client.get("/history").text
+    if damage == "key":
+        app.config["ENCRYPTION_KEY"] = Fernet.generate_key().decode()
+    else:
+        document.mapping_encrypted = b"broken"
+        db.session.commit()
+
+    restored = client.post("/restore", data={"record": document.id, "text": "[ФИО_1]"})
+    history = client.get("/history")
+
+    assert restored.status_code == 409
+    assert UNREADABLE_RECORD in restored.text
+    assert history.status_code == 200
+    assert UNREADABLE_RECORD in history.text
+    assert f"/history/{document.id}/delete" in history.text

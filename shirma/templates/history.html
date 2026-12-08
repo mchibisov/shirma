@@ -11,7 +11,7 @@
     <tr><th>Запись</th><th>Когда</th><th>Находок</th><th>ФИО и адреса</th><th></th></tr>
     {% for item in records %}
     <tr>
-      <td class="title"><a href="{{ url_for('web.restore', record=item.id) }}">{{ item.title }}</a></td>
+      <td class="title"><a href="{{ url_for('web.restore', record=item.id) }}">{{ item.title }}</a>{% if item.error %}<br><strong>{{ item.error }}</strong>{% endif %}</td>
       <td><time datetime="{{ item.when.iso }}">{{ item.when.text }}</time></td>
       <td>{{ item.count }}</td>
       <td>{% if item.names == 'не искались' %}<strong>{{ item.names }}</strong>{% else %}{{ item.names }}{% endif %}</td>

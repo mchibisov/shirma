@@ -9,6 +9,7 @@ from werkzeug.exceptions import HTTPException
 from shirma.api import bp
 from shirma.documents.service import (
     BlockedTypeError,
+    DamagedRecordError,
     DocumentNotFoundError,
     ModelUnavailableError,
     TextTooLongError,
@@ -77,6 +78,11 @@ def _blocked(error: BlockedTypeError):
 @bp.errorhandler(ModelUnavailableError)
 def _model_blocked(error: ModelUnavailableError):
     return error_response(503, str(error), error.data_types)
+
+
+@bp.errorhandler(DamagedRecordError)
+def _damaged(error: DamagedRecordError):
+    return error_response(409, str(error))
 
 
 @bp.errorhandler(Exception)

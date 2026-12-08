@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
+from cryptography.fernet import Fernet
 from sqlalchemy import func, select
 
 from shirma.models import ApiToken, Document, TypeRule, db
@@ -179,6 +180,26 @@ def test_foreign_document_is_not_found(client, token, make_user) -> None:
 
         assert response.status_code == 404
         assert response.json == {"error": "Запись не найдена"}
+
+
+@pytest.mark.parametrize("damage", ["key", "table"])
+def test_unreadable_record(app, client, token, damage) -> None:
+    document_id = _anonymize(client).json["document_id"]
+    if damage == "key":
+        app.config["ENCRYPTION_KEY"] = Fernet.generate_key().decode()
+    else:
+        db.session.get(Document, document_id).mapping_encrypted = b"broken"
+        db.session.commit()
+
+    response = client.post(
+        "/api/v1/restore", json={"document_id": document_id, "text": "[ФИО_1]"}, headers=AUTH
+    )
+
+    assert response.status_code == 409
+    assert response.json == {
+        "error": "Не удалось прочитать запись: "
+        "таблица замен повреждена или изменён ключ шифрования."
+    }
 
 
 @pytest.mark.parametrize(

@@ -43,7 +43,7 @@ def test_values_are_not_in_any_table(app, client, make_user, login, value) -> No
     text = f"Связь: {value}"
     spans = f'[{{"start":{text.index(value)},"end":{len(text)},"type":"other","on":true}}]'
 
-    response = client.post("/anonymize", data={"text": text, "spans": spans, "model_status": "ok"})
+    response = client.post("/anonymize", data={"text": text, "spans": spans})
 
     assert response.status_code == 200
     dump = ""
