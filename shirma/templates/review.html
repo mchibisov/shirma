@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_parts.html" import steps, error_note, model_warning, busy %}
+
+{% block title %}Проверка · Ширма{% endblock %}
+
+{% block content %}
+<h1>Проверьте находки</h1>
+<p class="lead">Снимите лишнее. Чтобы добавить пропущенное, выделите фрагмент в тексте.</p>
+{{ steps(2) }}
+
+{% if error %}{{ error_note(*error) }}{% endif %}
+{% if model_blocked %}
+{{ model_warning('GigaChat недоступен, результата нет.', model_blocked) }}
+{% elif model_status == 'failed' %}
+{{ model_warning('ФИО, адреса и организации не искались.', 'GigaChat не ответил. Найдены только шаблонные данные и слова из словаря. Проверьте текст сами или повторите поиск.') }}
+{% endif %}
+<noscript>{{ error_note('Для проверки нужен JavaScript.', 'Включите его и повторите поиск.') }}</noscript>
+
+<form id="review-form" method="post" action="{{ url_for('web.anonymize') }}" enctype="multipart/form-data" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="text" value="{{ text }}">
+  <input type="hidden" name="spans" value="{{ spans }}">
+  <input type="hidden" name="model_status" value="{{ model_status }}">
+  <input type="hidden" name="source" value="{{ source }}">
+  <input type="hidden" name="title" value="{{ title }}">
+
+  <div class="split">
+    <div>
+      <div class="sheet" id="sheet"></div>
+      <div class="row">
+        <label for="type" class="inline">Выделенное:</label>
+        <select id="type">
+          {% for key, name, css in types %}<option value="{{ key }}" data-css="{{ css }}">{{ name }}</option>{% endfor %}
+        </select>
+        <button type="button" id="add" disabled>Добавить</button>
+      </div>
+      <p class="hint clip" id="selected" role="status"></p>
+    </div>
+    <aside>
+      <h2 id="found-title">Найдено: 0</h2>
+      <ul class="found" id="found"></ul>
+    </aside>
+  </div>
+
+  <div class="row">
+    <button type="submit" formaction="{{ url_for('web.index') }}">Назад к тексту</button>
+    {% if model_status == 'failed' or model_blocked %}
+    <button type="submit" class="end{% if model_blocked %} primary{% endif %}" formaction="{{ url_for('web.analyze') }}" data-search>Повторить поиск</button>
+    {% endif %}
+    {% if not model_blocked %}
+    <button type="submit" class="primary{% if model_status == 'ok' %} end{% endif %}">{{ 'Получить без поиска ФИО' if model_status == 'failed' else 'Заменить метками' }}</button>
+    {% endif %}
+  </div>
+</form>
+{{ busy() }}
+{% endblock %}

@@ -88,3 +88,22 @@ body.plain main{max-width:760px}
   .side .brand{padding:0 10px;width:100%}.side .sep{display:none}.side .foot{margin:0;display:flex;align-items:center}
   main{padding:20px 16px 40px}.split{grid-template-columns:minmax(0,1fr)}
 }
+[hidden]{display:none!important}
+.side .foot a{padding:0;color:var(--accent)}
+.side .foot a:hover{background:none;text-decoration:underline}
+.side .foot button{justify-self:start}
+.note.big{font-size:18px;border-width:2px;padding:16px 18px}
+.note.big svg{width:28px;height:28px}
+.note p{min-width:0;overflow-wrap:anywhere}
+.sheet,.found label,.clip,td.title{overflow-wrap:anywhere}
+.found label{margin:0;font-weight:400}
+.found input{align-self:start;margin-top:4px}
+.split h2{margin-top:0}
+mark sup{user-select:none}
+label.inline,h2 label{margin:0}
+select.wide{width:100%}
+textarea.short{min-height:130px}
+td.title{min-width:140px}
+a.danger{color:var(--err-ink)}
+.hint.over{color:var(--err-ink);font-weight:600}
+@media (max-width:860px){.side .foot{flex-wrap:wrap;gap:12px}}

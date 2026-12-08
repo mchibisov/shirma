@@ -46,6 +46,8 @@ def app(database_url: str) -> Iterator:
         yield application
         db.session.remove()
         db.drop_all()
+        # У каждого приложения свой пул: без dispose соединения копятся в PostgreSQL.
+        db.engine.dispose()
 
 
 @pytest.fixture

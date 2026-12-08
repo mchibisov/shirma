@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_parts.html" import error_note, copy_button %}
+
+{% block title %}Восстановить · Ширма{% endblock %}
+
+{% block content %}
+<h1>Восстановить</h1>
+<p class="lead">Вставьте ответ нейросети. Метки заменятся на настоящие данные.</p>
+
+{% if error %}{{ error_note(error) }}{% endif %}
+
+{% if records %}
+<form method="post" action="{{ url_for('web.restore') }}" enctype="multipart/form-data" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="record">Из какой записи брать данные</label>
+  <select id="record" name="record" class="wide">
+    {% for item in records %}
+    <option value="{{ item.id }}" data-title="{{ item.title }}" data-time="{{ item.when.iso }}"{% if item.id == record %} selected{% endif %}>{{ item.title }}, {{ item.when.text }}</option>
+    {% endfor %}
+  </select>
+  <h2><label for="answer">Ответ нейросети</label></h2>
+  <textarea id="answer" name="text" class="short" spellcheck="false" required>
+{{ answer }}</textarea>
+  <div class="row"><button class="primary" type="submit">Восстановить данные</button></div>
+</form>
+{% else %}
+<p class="empty">Записей пока нет. <a href="{{ url_for('web.index') }}">Обезличьте первый текст</a>, и восстанавливать будет из чего.</p>
+{% endif %}
+
+{% if result %}
+<h2>Результат</h2>
+{% for title, labels, advice in (('В ответе нет меток:', result.missing, 'Если они должны быть, проверьте ответ.'), ('Незнакомые метки:', result.unknown, 'В этой записи их нет, они оставлены как есть.')) %}
+{% if labels %}
+<div class="note warn" role="status">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></svg>
+  <p>{{ title }} {% for label in labels %}<span class="tag">{{ label }}</span> {% endfor %}{{ advice }}</p>
+</div>
+{% endif %}
+{% endfor %}
+<div class="sheet">{{ result.text }}</div>
+<div class="row">{{ copy_button(result.text) }}</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_parts.html" import steps, model_warning, copy_button %}
+
+{% block title %}Результат · Ширма{% endblock %}
+
+{% block content %}
+<h1>Готовый текст</h1>
+<p class="lead">Скопируйте его в нейросеть. Ответ потом вставьте на вкладке «Восстановить».</p>
+{{ steps(3) }}
+
+{% if model_status == 'failed' %}
+{{ model_warning('ФИО, адреса и организации не искались.', 'GigaChat не ответил. Перечитайте текст перед отправкой.') }}
+{% endif %}
+<div class="note ok" role="status">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
+  <p>Заменено фрагментов: {{ replaced }}. Запись сохранена в истории.</p>
+</div>
+<div class="sheet">{% for part in parts %}{% if loop.index0 % 2 %}<span class="tag">{{ part }}</span>{% else %}{{ part }}{% endif %}{% endfor %}</div>
+<div class="row">
+  {{ copy_button(result.text, primary=true) }}
+  <a class="btn" href="{{ url_for('web.restore', record=result.document_id) }}">Восстановить ответ</a>
+  <a class="btn end" href="{{ url_for('web.index') }}">Новый текст</a>
+</div>
+{% endblock %}

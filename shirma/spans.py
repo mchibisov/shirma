@@ -47,7 +47,7 @@ LABELS: Final[dict[str, str]] = {
     "inn": "ИНН",
     "card": "КАРТА",
     "account": "СЧЁТ",
-    "secret": "СЕКРЕТ",
+    "secret": "СЕКРЕТ",  # nosec B105
     "other": "ДРУГОЕ",
 }
 

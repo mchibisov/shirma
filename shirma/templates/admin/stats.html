@@ -1,0 +1,25 @@
+{% extends "admin/_layout.html" %}
+
+{% block heading %}Статистика{% endblock %}
+
+{% block admin %}
+<h1>Статистика</h1>
+<p class="lead">За {{ days }} дней. Записей: {{ records }}, находок: {{ found_total }}, запросов без GigaChat: {{ without_model }}. Значения данных здесь не показываются.</p>
+{% if found %}
+<div class="scroll">
+  <table>
+    <tr><th>Тип данных</th><th class="num">Находок</th><th class="share">Доля</th></tr>
+    {% for data_type, count in found %}
+    {% set share = 100 * count / found_total %}
+    <tr>
+      <td>{{ titles[data_type] }}</td>
+      <td class="num">{{ count }}</td>
+      <td class="share"><div class="bar" style="width:{{ share | round(1) }}%" role="img" aria-label="{{ share | round | int }}%"></div></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+<p class="empty">Находок за этот период нет.</p>
+{% endif %}
+{% endblock %}

@@ -43,7 +43,11 @@ def test_initial_migration_creates_tables_and_rules(tmp_path, database_url: str)
             assert set(db.session.scalars(select(TypeRule.data_type))) == expected
             assert db.session.scalar(select(func.count()).select_from(TypeRule)) == 11
         finally:
+            # Открытая транзакция сессии держит блокировку type_rules, а downgrade
+            # удаляет таблицу с другого соединения: PostgreSQL ждал бы бесконечно.
+            db.session.remove()
             downgrade(directory="migrations", revision="base")
             with db.engine.begin() as connection:
                 connection.execute(text("DROP TABLE IF EXISTS alembic_version"))
             db.drop_all()
+            db.engine.dispose()

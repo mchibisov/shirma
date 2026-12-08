@@ -8,11 +8,14 @@ from flask_migrate import Migrate
 from flask_wtf.csrf import CSRFProtect
 
 from shirma.admin import bp as admin_bp
+from shirma.api import bp as api_bp
 from shirma.auth import bp as auth_bp
 from shirma.auth import login_manager
 from shirma.auth.cli import create_admin
 from shirma.config import load_settings, normalize_database_url
 from shirma.crypto import Cipher
+from shirma.logging_setup import init_request_logging
+from shirma.metrics import bp as metrics_bp
 from shirma.models import db
 from shirma.web import bp as web_bp
 
@@ -54,19 +57,25 @@ def create_app(config: Mapping[str, Any] | None = None) -> Flask:
     app.config.setdefault("SQLALCHEMY_TRACK_MODIFICATIONS", False)
     app.config.setdefault("SQLALCHEMY_ENGINE_OPTIONS", {"hide_parameters": True})
     app.config.setdefault("SESSION_COOKIE_HTTPONLY", True)
-    app.config.setdefault("SESSION_COOKIE_SAMESITE", "Lax")
+    # У Flask эти ключи уже есть со значением None, поэтому setdefault не работает.
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     app.config.setdefault("REMEMBER_COOKIE_HTTPONLY", True)
     app.config.setdefault("REMEMBER_COOKIE_SAMESITE", "Lax")
-    app.config.setdefault("MAX_CONTENT_LENGTH", 5 * 1024 * 1024)
+    # Файл до 5 МБ плюс обвязка multipart.
+    app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
     app.json.ensure_ascii = False
 
     db.init_app(app)
     migrate.init_app(app, db)
+    init_request_logging(app)
     csrf.init_app(app)
+    csrf.exempt(api_bp)
     login_manager.init_app(app)
 
     app.register_blueprint(web_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(api_bp)
+    app.register_blueprint(metrics_bp)
     app.cli.add_command(create_admin)
     return app

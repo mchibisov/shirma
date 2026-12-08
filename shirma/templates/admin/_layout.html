@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}{% block heading %}{% endblock %} · Ширма{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+<nav class="tabs" aria-label="Администрирование">
+  {% for key, endpoint, label in [
+    ('rules', 'admin.index', 'Правила'),
+    ('dictionary', 'admin.dictionary', 'Словарь'),
+    ('users', 'admin.users', 'Пользователи'),
+    ('tokens', 'admin.tokens', 'API-токены'),
+    ('stats', 'admin.stats', 'Статистика'),
+  ] %}
+  <a href="{{ url_for(endpoint) }}"{% if section == key %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{% block admin %}{% endblock %}
+{% endblock %}

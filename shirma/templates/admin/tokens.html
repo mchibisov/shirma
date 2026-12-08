@@ -1,0 +1,44 @@
+{% extends "admin/_layout.html" %}
+
+{% block heading %}API-токены{% endblock %}
+
+{% block admin %}
+<h1>API-токены</h1>
+<p class="lead">Для программ, которые обращаются к <code>/api/v1/anonymize</code> и <code>/api/v1/restore</code>.</p>
+{% if new_token %}
+<div class="note ok" role="status">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
+  <p>Скопируйте токен сейчас, больше он не покажется: <span class="tag token">{{ new_token }}</span></p>
+</div>
+{% endif %}
+{% if rows %}
+<div class="scroll">
+  <table>
+    <tr><th>Название</th><th>Владелец</th><th>Создан</th><th>Состояние</th><th><span class="sr-only">Действия</span></th></tr>
+    {% for token, owner, owner_active in rows %}
+    <tr>
+      <td>{{ token.name }}</td>
+      <td>{{ owner }}</td>
+      <td>{{ token.created_at.strftime('%d.%m.%Y') }}</td>
+      <td>{% if token.revoked_at %}отозван{% elif not owner_active %}владелец отключён{% else %}действует{% endif %}</td>
+      <td>
+        {% if not token.revoked_at %}
+        <form method="post" action="{{ url_for('admin.revoke_token', token_id=token.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="link danger" type="submit">Отозвать</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+<p class="empty">Токенов пока нет.</p>
+{% endif %}
+<form class="row" method="post" action="{{ url_for('admin.create_token') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input name="name" maxlength="{{ max_length }}" autocomplete="off" required aria-label="Название" placeholder="Название токена">
+  <button class="primary" type="submit">Выпустить токен</button>
+</form>
+{% endblock %}
