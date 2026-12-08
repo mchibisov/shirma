@@ -190,10 +190,6 @@ open -e /Users/maxchibisov/University/prompting/sem03/.env
 
 Макеты устраивают или есть замечания?
 
-A newer Impeccable (v4.12.1) is available. Update now? It runs `npx impeccable update`.
-
-Impeccable found setup issues in your project. Run `/impeccable doctor` to see them. Fixing them lets Impeccable catch design problems as you build.
-
 ## Этап 3. Архитектура и БД
 
 ### Промпт 1
