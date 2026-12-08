@@ -19,3 +19,6 @@ dist/
 instance/
 .DS_Store
 CONTEXT.md
+
+docs/report/report.html
+docs/report/*.pdf
