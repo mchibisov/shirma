@@ -15,6 +15,8 @@ from shirma.models import AuditLog, User, db
 LOGIN_ERROR = "Неверный логин или пароль. После 5 неудач вход закрыт на 5 минут"
 LOCK_LIMIT = 5
 LOCK_WINDOW = timedelta(minutes=5)
+# Совпадает с минимумом временного пароля в админке.
+MIN_PASSWORD_LENGTH = 10
 PASSWORD_CHANGE_ENDPOINTS = {"auth.change_password", "auth.logout", "static", "web.health"}
 
 
@@ -41,17 +43,21 @@ def _find_user(login: str, *, lock: bool) -> User | None:
     return db.session.scalar(statement)
 
 
-def _failed_attempts(user_id: int) -> int:
-    statement = select(func.count(AuditLog.id)).where(
-        AuditLog.user_id == user_id,
-        AuditLog.action == "login_failed",
-        AuditLog.created_at >= _now() - LOCK_WINDOW,
-    )
-    return int(db.session.scalar(statement) or 0)
-
-
 def _is_locked(user_id: int) -> bool:
-    return _failed_attempts(user_id) >= LOCK_LIMIT
+    """Пять неудач в пределах окна закрывают вход на 5 минут после пятой."""
+    statement = (
+        select(AuditLog.created_at)
+        .where(AuditLog.user_id == user_id, AuditLog.action == "login_failed")
+        .order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
+        .limit(LOCK_LIMIT)
+    )
+    # SQLite возвращает время без пояса, записано оно в UTC.
+    times = [
+        item if item.tzinfo else item.replace(tzinfo=UTC) for item in db.session.scalars(statement)
+    ]
+    if len(times) < LOCK_LIMIT:
+        return False
+    return times[0] - times[-1] <= LOCK_WINDOW and _now() - times[0] < LOCK_WINDOW
 
 
 def _redirect_after_login(user: User, next_url: str | None):
@@ -130,6 +136,8 @@ def change_password():
             error = "Новый пароль не должен совпадать с текущим."
         elif confirmation and confirmation != new_password:
             error = "Пароли не совпадают."
+        elif len(new_password) < MIN_PASSWORD_LENGTH or not new_password.strip():
+            error = f"Новый пароль должен быть не короче {MIN_PASSWORD_LENGTH} знаков."
         else:
             current_user.password_hash = generate_password_hash(new_password)
             current_user.must_change_password = False

@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from typing import Any
 
-from flask import Flask
+from flask import Flask, Response
 from flask_migrate import Migrate
 from flask_wtf.csrf import CSRFProtect
 
@@ -28,6 +28,14 @@ def _required_setting(app: Flask, name: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise RuntimeError(f"Не задана обязательная настройка {name}")
     return value
+
+
+def _security_headers(response: Response) -> Response:
+    """Запретить встраивание во фрейм и угадывание типа содержимого."""
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    return response
 
 
 def create_app(config: Mapping[str, Any] | None = None) -> Flask:
@@ -68,6 +76,7 @@ def create_app(config: Mapping[str, Any] | None = None) -> Flask:
     db.init_app(app)
     migrate.init_app(app, db)
     init_request_logging(app)
+    app.after_request(_security_headers)
     csrf.init_app(app)
     csrf.exempt(api_bp)
     login_manager.init_app(app)

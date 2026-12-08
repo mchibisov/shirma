@@ -79,25 +79,31 @@ class Settings(Protocol):
     """Настройки подключения к GigaChat."""
 
     @property
-    def credentials(self) -> str: ...
+    def credentials(self) -> str:
+        """Ключ авторизации GigaChat."""
 
     @property
-    def scope(self) -> str: ...
+    def scope(self) -> str:
+        """Область доступа GigaChat."""
 
     @property
-    def base_url(self) -> str: ...
+    def base_url(self) -> str:
+        """Адрес API GigaChat."""
 
     @property
-    def model(self) -> str: ...
+    def model(self) -> str:
+        """Имя модели GigaChat."""
 
     @property
-    def ca_bundle_file(self) -> str | None: ...
+    def ca_bundle_file(self) -> str | None:
+        """Файл корневого сертификата для проверки TLS."""
 
 
 class ChatClient(Protocol):
     """Клиент GigaChat: настоящий или заглушка в тестах."""
 
-    def chat(self, payload: Chat) -> object: ...
+    def chat(self, payload: Chat) -> object:
+        """Отправить запрос к модели и вернуть её ответ."""
 
 
 @dataclass(frozen=True, slots=True)

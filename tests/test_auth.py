@@ -270,3 +270,48 @@ def test_csrf_is_required(database_url: str) -> None:
     page = client.get("/login")
     assert page.status_code == 200
     assert b"csrf_token" in page.data
+
+
+def test_lock_lasts_five_minutes_after_fifth_failure(client, make_user) -> None:
+    make_user(login="ivan", password="right")
+    for _ in range(5):
+        client.post("/login", data={"login": "ivan", "password": "wrong"})
+    # Четыре неудачи растянуты: первой уже больше 5 минут, пятой всего 2 минуты.
+    ages = (6, 5, 4, 3, 2)
+    rows = db.session.scalars(
+        select(AuditLog).where(AuditLog.action == "login_failed").order_by(AuditLog.id)
+    ).all()
+    for row, minutes in zip(rows, ages, strict=True):
+        row.created_at = datetime.now(UTC) - timedelta(minutes=minutes)
+    db.session.commit()
+
+    response = client.post("/login", data={"login": "ivan", "password": "right"})
+
+    assert response.status_code == 429
+
+
+def test_rare_failures_do_not_lock(client, make_user) -> None:
+    make_user(login="ivan", password="right")
+    for _ in range(5):
+        client.post("/login", data={"login": "ivan", "password": "wrong"})
+    rows = db.session.scalars(
+        select(AuditLog).where(AuditLog.action == "login_failed").order_by(AuditLog.id)
+    ).all()
+    for row, minutes in zip(rows, (40, 30, 20, 10, 1), strict=True):
+        row.created_at = datetime.now(UTC) - timedelta(minutes=minutes)
+    db.session.commit()
+
+    assert client.post("/login", data={"login": "ivan", "password": "right"}).status_code == 302
+
+
+def test_new_password_must_not_be_short(client, make_user, login) -> None:
+    user = make_user(login="ivan", must_change_password=True)
+    login(user)
+
+    response = client.post(
+        "/change-password", data={"current_password": PASSWORD, "new_password": "1"}
+    )
+
+    assert response.status_code == 200
+    assert "не короче 10 знаков".encode() in response.data
+    assert db.session.get(User, user.id).must_change_password is True

@@ -21,6 +21,8 @@ dependencies = [
 [dependency-groups]
 dev = [
     "bandit>=1.9.4",
+    "locust>=2.48.0",
+    "playwright>=1.65.3",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
@@ -35,4 +37,5 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "--strict-markers --strict-config"
+addopts = "--strict-markers --strict-config -m 'not system'"
+markers = ["system: браузерные тесты Playwright (uv run pytest -m system)"]
