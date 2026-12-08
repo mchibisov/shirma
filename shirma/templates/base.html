@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Ширма{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% block body %}
+<nav class="side" aria-label="Разделы">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2v14l-6 2zM9 4l6 2v14l-6-2zM15 6l6-2v14l-6 2z"/></svg>
+    Ширма
+  </div>
+  {% set page = request.endpoint or '' %}
+  <a href="{{ url_for('web.index') }}"{% if page in ('web.index', 'web.analyze', 'web.anonymize') %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v8a8 8 0 01-16 0zM8 11h2M14 11h2"/></svg>Обезличить</a>
+  <a href="{{ url_for('web.restore') }}"{% if page == 'web.restore' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h11a5 5 0 010 10h-3M8 6l-4 4 4 4"/></svg>Восстановить</a>
+  <a href="{{ url_for('web.history') }}"{% if page in ('web.history', 'web.delete') %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>История</a>
+  {% if current_user.is_authenticated and current_user.role == 'admin' %}
+  <div class="sep">Администрирование</div>
+  <a href="{{ url_for('admin.index') }}"{% if page.startswith('admin.') %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/><circle cx="9" cy="7" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="10" cy="17" r="1.5"/></svg>Админка</a>
+  {% endif %}
+  <div class="foot">
+    {% if current_user.is_authenticated %}<span>{{ current_user.login }}{% if current_user.role == 'admin' %}, админ{% endif %}</span>{% endif %}
+    <button type="button" data-toggle-theme><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 000-16z" fill="currentColor"/></svg>Тема</button>
+    {% if current_user.is_authenticated %}
+    <a href="{{ url_for('auth.change_password') }}">Сменить пароль</a>
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="link" type="submit">Выйти</button>
+    </form>
+    {% endif %}
+  </div>
+</nav>
+<main>
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+  <div class="note {{ 'ok' if category == 'ok' else 'warn' }}" role="status"><p>{{ message }}</p></div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}
+</body>
+</html>

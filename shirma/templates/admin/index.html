@@ -1,0 +1,30 @@
+{% extends "admin/_layout.html" %}
+
+{% block heading %}Правила{% endblock %}
+
+{% block admin %}
+<h1>Правила</h1>
+<p class="lead">Что делать с каждым типом данных. «Запрещать» значит, что результат не выдаётся.</p>
+<form method="post" action="{{ url_for('admin.save_rules') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="scroll">
+    <table>
+      <tr><th>Тип данных</th><th>Кто ищет</th><th>Действие</th></tr>
+      {% for data_type, (title, finder) in types.items() %}
+      <tr>
+        <td>{{ title }}</td>
+        <td>{{ finder }}</td>
+        <td>
+          <select name="{{ data_type }}" aria-label="{{ title }}">
+            {% for value, label in actions.items() %}
+            <option value="{{ value }}"{% if current.get(data_type, 'mask') == value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  <div class="row"><button class="primary" type="submit">Сохранить правила</button></div>
+</form>
+{% endblock %}

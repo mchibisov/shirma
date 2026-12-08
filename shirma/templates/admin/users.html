@@ -1,0 +1,57 @@
+{% extends "admin/_layout.html" %}
+
+{% block heading %}Пользователи{% endblock %}
+
+{% block admin %}
+<h1>Пользователи</h1>
+<p class="lead">Тексты пользователей админу не видны.</p>
+<div class="scroll">
+  <table>
+    <tr><th>Логин</th><th>Роль</th><th>Состояние</th><th><span class="sr-only">Действия</span></th></tr>
+    {% for user in users %}
+    <tr>
+      <td>{{ user.login }}</td>
+      <td>{{ roles[user.role] }}</td>
+      <td>{{ 'активен' if user.is_active else 'отключён' }}{% if user.must_change_password %}, временный пароль{% endif %}</td>
+      <td>
+        {% if user.id != current_user.id %}
+        <div class="actions">
+          {% set endpoint = 'admin.disable_user' if user.is_active else 'admin.enable_user' %}
+          <form method="post" action="{{ url_for(endpoint, user_id=user.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="link{% if user.is_active %} danger{% endif %}" type="submit">{{ 'Отключить' if user.is_active else 'Включить' }}</button>
+          </form>
+          <details>
+            <summary>Сбросить пароль</summary>
+            <form class="actions" method="post" action="{{ url_for('admin.reset_password', user_id=user.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="password" name="password" minlength="{{ min_password }}" autocomplete="new-password" required
+                     aria-label="Временный пароль для {{ user.login }}" placeholder="Пароль от {{ min_password }} знаков">
+              <button type="submit">Сбросить</button>
+            </form>
+          </details>
+        </div>
+        {% else %}
+        <span class="hint">это вы</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<h2>Новый пользователь</h2>
+<form class="row" method="post" action="{{ url_for('admin.create_user') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input name="login" maxlength="{{ max_login }}" autocomplete="off" required aria-label="Логин" placeholder="Логин">
+  <input type="password" name="password" minlength="{{ min_password }}" autocomplete="new-password" required
+         aria-label="Временный пароль" placeholder="Пароль от {{ min_password }} знаков">
+  <select name="role" aria-label="Роль">
+    {% for value, label in roles.items() %}
+    <option value="{{ value }}">{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button class="primary" type="submit">Создать</button>
+</form>
+<p class="hint">Пароль временный: при первом входе пользователь обязан его сменить.</p>
+{% endblock %}

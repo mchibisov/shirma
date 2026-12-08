@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Вход · Ширма{% endblock %}
+{% block body_class %}auth{% endblock %}
+
+{% block body %}
+<main>
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2v14l-6 2zM9 4l6 2v14l-6-2zM15 6l6-2v14l-6 2z"/></svg>
+    Ширма
+  </div>
+  <h1>Вход</h1>
+  <p class="lead">Учётную запись создаёт администратор.</p>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+  <div class="note {{ 'warn' if category == 'warn' else 'ok' }}" role="status"><p>{{ message }}</p></div>
+  {% endfor %}
+  {% endwith %}
+
+  {% if error %}
+  <div class="note err" role="alert"><p>{{ error }}</p></div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('auth.login') }}">
+    {{ form.hidden_tag() }}
+    <label for="login">Логин</label>
+    {{ form.login(autocomplete="username", required=true) }}
+    <label for="password">Пароль</label>
+    {{ form.password(autocomplete="current-password", required=true) }}
+    <button class="primary" type="submit">Войти</button>
+  </form>
+</main>
+{% endblock %}

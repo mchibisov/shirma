@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Удалить запись · Ширма{% endblock %}
+
+{% block content %}
+<h1>Удалить запись?</h1>
+<p class="clip"><strong>{{ record.title }}</strong>, <time datetime="{{ record.when.iso }}">{{ record.when.text }}</time></p>
+<p>Запись и таблица замен будут удалены. Восстановить по ней ответ нейросети больше не получится.</p>
+<form method="post" action="{{ url_for('web.delete', document_id=record.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row">
+    <button class="danger" type="submit">Удалить</button>
+    <a class="btn" href="{{ url_for('web.history') }}">Отмена</a>
+  </div>
+</form>
+{% endblock %}

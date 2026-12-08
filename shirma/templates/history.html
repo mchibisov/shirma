@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}История · Ширма{% endblock %}
+
+{% block content %}
+<h1>История</h1>
+<p class="lead">Только ваши записи. Исходный текст не хранится.</p>
+{% if records %}
+<div class="scroll">
+  <table>
+    <tr><th>Запись</th><th>Когда</th><th>Находок</th><th>ФИО и адреса</th><th></th></tr>
+    {% for item in records %}
+    <tr>
+      <td class="title"><a href="{{ url_for('web.restore', record=item.id) }}">{{ item.title }}</a></td>
+      <td><time datetime="{{ item.when.iso }}">{{ item.when.text }}</time></td>
+      <td>{{ item.count }}</td>
+      <td>{% if item.names == 'не искались' %}<strong>{{ item.names }}</strong>{% else %}{{ item.names }}{% endif %}</td>
+      <td><a class="danger" href="{{ url_for('web.delete', document_id=item.id) }}">Удалить</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+<p class="empty">Записей пока нет. <a href="{{ url_for('web.index') }}">Обезличьте первый текст</a>, и он появится здесь.</p>
+{% endif %}
+{% endblock %}

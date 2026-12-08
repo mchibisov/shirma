@@ -1,0 +1,38 @@
+{% extends "admin/_layout.html" %}
+
+{% block heading %}Словарь{% endblock %}
+
+{% block admin %}
+<h1>Словарь секретных слов</h1>
+<p class="lead">Названия проектов, клиентов и всё, что не должно уйти наружу. Регистр не важен.</p>
+<form method="post" action="{{ url_for('admin.add_term') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="term">Новое слово или фраза</label>
+  <div class="actions spaced">
+    <input id="term" name="term" maxlength="{{ max_length }}" autocomplete="off" required>
+    <button class="primary" type="submit">Добавить</button>
+  </div>
+</form>
+{% if rows %}
+<div class="scroll">
+  <table>
+    <tr><th>Слово</th><th>Добавил</th><th>Когда</th><th><span class="sr-only">Действия</span></th></tr>
+    {% for item, author in rows %}
+    <tr>
+      <td>{{ item.term }}</td>
+      <td>{{ author }}</td>
+      <td>{{ item.created_at.strftime('%d.%m.%Y') }}</td>
+      <td>
+        <form method="post" action="{{ url_for('admin.delete_term', term_id=item.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="link danger" type="submit">Удалить</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+<p class="empty">Словарь пуст.</p>
+{% endif %}
+{% endblock %}

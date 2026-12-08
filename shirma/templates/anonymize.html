@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_parts.html" import steps, error_note, model_warning, busy %}
+
+{% block title %}Обезличить · Ширма{% endblock %}
+
+{% block content %}
+<h1>Обезличить</h1>
+<p class="lead">Вставьте текст, в котором есть данные людей. «Ширма» сама никуда в зарубежные нейросети его не отправляет.</p>
+{{ steps(1) }}
+
+{% if error %}{{ error_note(*error) }}{% endif %}
+{% if model_blocked %}{{ model_warning('GigaChat недоступен, результата нет.', model_blocked) }}{% endif %}
+
+<form id="input-form" method="post" action="{{ url_for('web.analyze') }}" enctype="multipart/form-data" autocomplete="off" data-search>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="source" value="{{ source }}">
+  <input type="hidden" name="title" value="{{ title }}">
+  <label for="text">Текст</label>
+  {# Первый перевод строки после <textarea> браузер отбрасывает, поэтому он здесь свой. #}
+  <textarea id="text" name="text" spellcheck="false" data-max="{{ max_length }}" placeholder="Например: письмо клиента, договор или заявка">
+{{ text }}</textarea>
+  <div class="drop">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5"/></svg>
+    <span>Или выберите файл: .txt, .docx, .pdf до 5 МБ. Если файл выбран, берётся он.</span>
+    <input type="file" id="file" name="file" accept=".txt,.docx,.pdf" aria-label="Файл">
+  </div>
+  <p id="file-error" class="note err" role="alert" hidden>Файл больше 5 МБ. Разделите его на части.</p>
+  <div class="row">
+    <button class="primary" type="submit">{{ 'Повторить поиск' if model_blocked else 'Найти данные' }}</button>
+    <span class="hint end" id="counter"></span>
+  </div>
+</form>
+{{ busy() }}
+{% endblock %}
