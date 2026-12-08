@@ -28,6 +28,9 @@ MODEL_BLOCK_MESSAGE: Final = (
 SKIPPED_WARNING: Final = (
     "Результат получен только по шаблонам и словарю: GigaChat недоступен или ответ не разобран."
 )
+DAMAGED_RECORD_MESSAGE: Final = (
+    "Не удалось прочитать запись: таблица замен повреждена или изменён ключ шифрования."
+)
 SOURCES: Final = frozenset({"text", "txt", "docx", "pdf", "api"})
 
 
@@ -59,6 +62,13 @@ class ModelUnavailableError(DocumentError):
         self.data_types = tuple(sorted(set(data_types)))
         self.labels = tuple(LABELS.get(item, item) for item in self.data_types)
         super().__init__(MODEL_BLOCK_MESSAGE + " Запрещённые типы: " + ", ".join(self.labels) + ".")
+
+
+class DamagedRecordError(DocumentError):
+    """Таблицу замен нельзя расшифровать или разобрать."""
+
+    def __init__(self) -> None:
+        super().__init__(DAMAGED_RECORD_MESSAGE)
 
 
 class DocumentNotFoundError(NotFound):
@@ -99,7 +109,7 @@ class RestoreResult:
 
 @dataclass(frozen=True, slots=True)
 class HistoryEntry:
-    """Строка истории без таблицы замен."""
+    """Строка истории без значений из таблицы замен."""
 
     document_id: int
     title: str
@@ -107,6 +117,7 @@ class HistoryEntry:
     model_status: str
     created_at: datetime
     found: dict[str, int]
+    readable: bool
 
 
 def normalize_text(text: str) -> str:
@@ -310,15 +321,23 @@ def _load_mapping(document: Document, cipher: Cipher) -> dict[str, str]:
     try:
         raw = json.loads(cipher.decrypt(document.mapping_encrypted))
     except (CryptoError, json.JSONDecodeError) as exc:
-        raise DocumentError("Повреждена таблица замен") from exc
+        raise DamagedRecordError() from exc
     if not isinstance(raw, dict):
-        raise DocumentError("Повреждена таблица замен")
+        raise DamagedRecordError()
     mapping: dict[str, str] = {}
     for label, value in raw.items():
         if not isinstance(label, str) or not isinstance(value, str):
-            raise DocumentError("Повреждена таблица замен")
+            raise DamagedRecordError()
         mapping[label] = value
     return mapping
+
+
+def _is_readable(document: Document, cipher: Cipher) -> bool:
+    try:
+        _load_mapping(document, cipher)
+    except DamagedRecordError:
+        return False
+    return True
 
 
 def restore(
@@ -336,7 +355,7 @@ def restore(
 
 
 def list_history(user_id: int, *, limit: int | None = None) -> list[HistoryEntry]:
-    """Свои записи от новых к старым, без таблицы замен."""
+    """Свои записи от новых к старым. Таблица замен только проверяется на читаемость."""
     statement = (
         select(Document)
         .where(Document.user_id == user_id)
@@ -374,6 +393,7 @@ def list_history(user_id: int, *, limit: int | None = None) -> list[HistoryEntry
                 model_status=document.model_status,
                 created_at=document.created_at,
                 found=dict(counts[document.id]),
+                readable=_is_readable(document, cipher),
             )
         )
     return history

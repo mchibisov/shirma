@@ -1,12 +1,14 @@
 """Экраны сотрудника. Черновик между поиском и подтверждением живёт в браузере."""
 
+import hashlib
 import json
 import re
 from datetime import UTC, datetime
 
-from flask import abort, flash, redirect, render_template, request, url_for
+from flask import abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from flask_wtf.csrf import CSRFError
+from itsdangerous import BadData, URLSafeSerializer
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from shirma.documents import extract, service
@@ -83,6 +85,28 @@ def _input_page(
     return page, status
 
 
+def _proof_parts(text: str) -> tuple[URLSafeSerializer, list]:
+    # Браузер получает NUL из атрибута как U+FFFD.
+    digest = hashlib.sha256(text.replace("\x00", "\ufffd").encode()).hexdigest()
+    signer = URLSafeSerializer(current_app.secret_key, salt="model-proof")
+    return signer, [current_user.id, digest]
+
+
+def _model_proof(text: str) -> str:
+    """Подпись сервера: модель ответила на поиске по этому тексту этого пользователя."""
+    signer, payload = _proof_parts(text)
+    return signer.dumps(payload)
+
+
+def _verified_status(proof: str, text: str) -> str:
+    """Статус модели по подписи. Без верной подписи считается, что модель не отвечала."""
+    signer, payload = _proof_parts(text)
+    try:
+        return "ok" if signer.loads(proof) == payload else "failed"
+    except BadData:
+        return "failed"
+
+
 def _review_page(
     text: str,
     spans: list[dict],
@@ -99,6 +123,7 @@ def _review_page(
         text=text,
         spans=json.dumps(spans, separators=(",", ":")),
         model_status=model_status,
+        model_proof=_model_proof(text) if model_status == "ok" else "",
         source=source,
         title=title,
         error=error,
@@ -220,7 +245,7 @@ def anonymize():
     if spans is None or not text.strip():
         return _bad_spans(text, source, title)
 
-    model_status = "ok" if request.form.get("model_status") == "ok" else "failed"
+    model_status = _verified_status(request.form.get("model_proof", ""), text)
     selected = [{key: s[key] for key in ("start", "end", "type")} for s in spans if s["on"]]
     draft = {"source": source, "title": title}
     try:
@@ -282,6 +307,7 @@ def _history_rows() -> list[dict]:
                 "when": _when(entry.created_at),
                 "count": sum(entry.found.values()),
                 "names": names,
+                "error": None if entry.readable else service.DAMAGED_RECORD_MESSAGE,
             }
         )
     return rows
@@ -318,9 +344,8 @@ def restore():
         result = service.restore(record, answer, current_user.id)
     except service.DocumentNotFoundError:
         return _restore_page(answer=answer, error="Запись не найдена.", status=404)
-    except service.DocumentError:
-        error = "Не удалось прочитать запись: таблица замен повреждена."
-        return _restore_page(record=record, answer=answer, error=error, status=500)
+    except service.DamagedRecordError as exc:
+        return _restore_page(record=record, answer=answer, error=str(exc), status=409)
     return _restore_page(record=record, answer=answer, result=result)
 
 
